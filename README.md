@@ -1,8 +1,30 @@
 # Data mining and search algorithms
 
-The [classification benchmark](Practicum/Final-Project/mega-data-mining-suite.py) measures how well a model ranks positive cases and how often it identifies them at its default decision threshold. Other exercises cover clustering, association rules, recommender systems and combinatorial search.
+**Which customers will buy again within 30 days?** I used 541,909 invoice lines from [UCI Online Retail](https://doi.org/10.24432/C5BW33) to compare purchase frequency and recency with logistic regression and gradient boosting. The last 30 complete days were reserved for testing.
 
-[Explore the results](https://nikolatopalov.com/work/data-mining/#case-evidence) · [Step through K-means](https://nikolatopalov.com/work/data-mining/#demo) · [Open the review budget notebook](https://github.com/NikolaT24/NikolaT24/blob/main/lab/review-budget.ipynb)
+[Change the review budget](https://nikolatopalov.com/work/data-mining/#case-evidence) · [Reproduce the forecast](repurchase/) · [Inspect the code](repurchase/forecast.py) · [See all ten budgets](repurchase/results.json)
+
+## When the better ranking misses more buyers
+
+Of **2,559** active customers, **1,101** bought again. With room to review 511 customers, sorting by invoice count found 21 more returning buyers than the model selected on validation.
+
+| Method | Test ROC AUC | Buyers found | Precision at 511 |
+| --- | ---: | ---: | ---: |
+| Recency | 0.590 | 282 | 55.2% |
+| Invoice count | 0.691 | **396** | **77.5%** |
+| Gradient boosting | **0.705** | 375 | 73.4% |
+
+ROC AUC compares positive and negative cases across the entire list. A fixed budget rewards getting the first 511 places right. Even the least favorable way of breaking ties at the invoice-count cutoff would find 395 buyers.
+
+I would use invoice count for this queue and retest it outside the holiday period. This experiment measures repeat purchases at one retailer. It cannot tell us whether contacting someone would change their decision.
+
+[Time splits, confidence intervals and data attribution](repurchase/README.md) · [Offline tests](repurchase/test_forecast.py)
+
+## Synthetic classification lab
+
+The [classification benchmark](Practicum/Final-Project/mega-data-mining-suite.py) explores the difference between ranking and a fixed threshold on generated data. Other exercises cover clustering, association rules, recommender systems and combinatorial search.
+
+[Step through K-means](https://nikolatopalov.com/work/data-mining/#demo) · [Open the review budget notebook](https://github.com/NikolaT24/NikolaT24/blob/main/lab/review-budget.ipynb)
 
 ## Reproduce the benchmark
 

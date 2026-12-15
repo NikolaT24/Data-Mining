@@ -1,5 +1,5 @@
 name: Test the exercises and reproduce the baseline
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 
@@ -13,8 +13,15 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: Practicum/Final-Project/requirements.txt
-      - run: python -m pip install -r Practicum/Final-Project/requirements.txt pytest
+          cache-dependency-path: |
+            Practicum/Final-Project/requirements.txt
+            repurchase/requirements.txt
+      - run: python -m pip install -r Practicum/Final-Project/requirements.txt -r repurchase/requirements.txt pytest
       - run: python -m compileall -q .
-      - run: python -m pytest -q Practicum/Kohonen-map.py Practicum/SOM-clustering.py tests
+      - run: python -m pytest -q Practicum/Kohonen-map.py Practicum/SOM-clustering.py tests repurchase
       - run: python Practicum/Final-Project/mega-data-mining-suite.py --quick
+      - name: Rebuild the published forecast from the UCI workbook
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python repurchase/forecast.py --output repurchase/reproduced.json
+          diff -u repurchase/results.json repurchase/reproduced.json

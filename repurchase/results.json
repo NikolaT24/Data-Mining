@@ -1,0 +1,175 @@
+{
+  "dataset": "UCI Online Retail, DOI 10.24432/C5BW33",
+  "raw_lines": 541909,
+  "retained_lines": 390545,
+  "retained_invoices": 18361,
+  "lookback_days": 90,
+  "horizon_days": 30,
+  "budget_percent": 20,
+  "train_rows": 13189,
+  "refit_rows": 15399,
+  "train_cutoffs": [
+    "2011-03-14",
+    "2011-04-13",
+    "2011-05-13",
+    "2011-06-12",
+    "2011-07-12",
+    "2011-08-11",
+    "2011-09-10"
+  ],
+  "validation": {
+    "cutoff": "2011-10-10",
+    "customers": 2210,
+    "positives": 842,
+    "prevalence": 0.380995,
+    "metrics": {
+      "logistic": {
+        "roc_auc": 0.694569,
+        "average_precision": 0.629275,
+        "reviewed": 442,
+        "hits": 303,
+        "precision": 0.68552
+      },
+      "boosted": {
+        "roc_auc": 0.697503,
+        "average_precision": 0.631851,
+        "reviewed": 442,
+        "hits": 304,
+        "precision": 0.687783
+      },
+      "recency": {
+        "roc_auc": 0.530654,
+        "average_precision": 0.395555,
+        "reviewed": 442,
+        "hits": 176,
+        "precision": 0.39819
+      },
+      "frequency": {
+        "roc_auc": 0.666723,
+        "average_precision": 0.565601,
+        "reviewed": 442,
+        "hits": 302,
+        "precision": 0.683258
+      }
+    }
+  },
+  "selected": "boosted",
+  "test": {
+    "cutoff": "2011-11-09",
+    "end_exclusive": "2011-12-09",
+    "customers": 2559,
+    "positives": 1101,
+    "prevalence": 0.430246,
+    "metrics": {
+      "recency": {
+        "roc_auc": 0.589834,
+        "average_precision": 0.50508,
+        "reviewed": 511,
+        "hits": 282,
+        "precision": 0.551859
+      },
+      "frequency": {
+        "roc_auc": 0.691334,
+        "average_precision": 0.622835,
+        "reviewed": 511,
+        "hits": 396,
+        "precision": 0.774951
+      },
+      "model": {
+        "roc_auc": 0.704677,
+        "average_precision": 0.674236,
+        "reviewed": 511,
+        "hits": 375,
+        "precision": 0.733855
+      }
+    },
+    "frequency_ties": {
+      "invoices_at_boundary": 2,
+      "tied_customers": 565,
+      "remaining_slots": 2,
+      "min_hits": 395,
+      "max_hits": 397
+    },
+    "bootstrap_draws": 2000,
+    "precision_gain_over_recency_ci95": [
+      0.133072,
+      0.236791
+    ],
+    "precision_gain_over_frequency_ci95": [
+      -0.064579,
+      -0.005871
+    ],
+    "curve": [
+      {
+        "percent": 5,
+        "reviewed": 127,
+        "recency": 70,
+        "frequency": 113,
+        "model": 111
+      },
+      {
+        "percent": 10,
+        "reviewed": 255,
+        "recency": 135,
+        "frequency": 211,
+        "model": 212
+      },
+      {
+        "percent": 15,
+        "reviewed": 383,
+        "recency": 206,
+        "frequency": 308,
+        "model": 307
+      },
+      {
+        "percent": 20,
+        "reviewed": 511,
+        "recency": 282,
+        "frequency": 396,
+        "model": 375
+      },
+      {
+        "percent": 25,
+        "reviewed": 639,
+        "recency": 351,
+        "frequency": 457,
+        "model": 454
+      },
+      {
+        "percent": 30,
+        "reviewed": 767,
+        "recency": 420,
+        "frequency": 528,
+        "model": 526
+      },
+      {
+        "percent": 35,
+        "reviewed": 895,
+        "recency": 485,
+        "frequency": 580,
+        "model": 591
+      },
+      {
+        "percent": 40,
+        "reviewed": 1023,
+        "recency": 541,
+        "frequency": 643,
+        "model": 634
+      },
+      {
+        "percent": 45,
+        "reviewed": 1151,
+        "recency": 593,
+        "frequency": 682,
+        "model": 687
+      },
+      {
+        "percent": 50,
+        "reviewed": 1279,
+        "recency": 636,
+        "frequency": 727,
+        "model": 730
+      }
+    ]
+  }
+}
