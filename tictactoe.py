@@ -109,7 +109,9 @@ def mode_game():
         if turn == human:
             try:
                 r, c = map(int, input().split())
-            except:
+            except EOFError:
+                return
+            except ValueError:
                 continue
             if 1 <= r <= 3 and 1 <= c <= 3 and board[r-1][c-1] == '_':
                 board[r-1][c-1] = turn

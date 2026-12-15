@@ -49,7 +49,7 @@ class TransactionManager(object):
                 sum_indexes = indexes
             else:
                 sum_indexes = sum_indexes.intersection(indexes)
-                  
+
         return float(len(sum_indexes)) / self.__num_transaction
 
     def initial_candidates(self):
@@ -96,7 +96,7 @@ def create_next_candidates(prev_candidates, length):
     ]
     return next_candidates
 
-def gen_support_records(transaction_manager, min_support, **
+def gen_support_records(transaction_manager, min_support, **kwargs):
     max_length = kwargs.get('max_length')
 
     _create_next_candidates = kwargs.get(
@@ -119,7 +119,7 @@ def gen_support_records(transaction_manager, min_support, **
         candidates = _create_next_candidates(relations, length)
 
 
-def gen_ordered_statistics(transaction_manager, 
+def gen_ordered_statistics(transaction_manager, record):
     items = record.items
     for combination_set in combinations(sorted(items), len(items) - 1):
         items_base = frozenset(combination_set)
@@ -130,7 +130,7 @@ def gen_ordered_statistics(transaction_manager,
         yield OrderedStatistic(
             frozenset(items_base), frozenset(items_add), confidence, lift)
 
-def filter_ordered_statistics(ordered_statistics, **
+def filter_ordered_statistics(ordered_statistics, **kwargs):
     min_confidence = kwargs.get('min_confidence', 0.0)
     min_lift = kwargs.get('min_lift', 0.0)
 
@@ -175,7 +175,6 @@ def apriori(transactions, **kwargs):
             support_record.items, support_record.support, ordered_statistics)
 
 def parse_args(argv):
-  name:
     output_funcs = {
         'json': dump_as_json,
         'tsv': dump_as_two_item_tsv,
@@ -227,7 +226,8 @@ def parse_args(argv):
 def load_transactions(input_file, **kwargs):
     delimiter = kwargs.get('delimiter', '\t')
     for transaction in csv.reader(input_file, delimiter=delimiter):
-        yield transaction if transaction else ['']
+        if transaction:
+            yield transaction
 
 def dump_as_json(record, output_file):
     def default_func(value):
@@ -267,7 +267,8 @@ def main(**kwargs):
         transactions,
         max_length=args.max_length,
         min_support=args.min_support,
-        min_confidence=args.min_confidence)
+        min_confidence=args.min_confidence,
+        min_lift=args.min_lift)
     for record in result:
         args.output_func(record, args.output)
 

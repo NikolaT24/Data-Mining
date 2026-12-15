@@ -1,63 +1,59 @@
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f2027,50:203a43,100:2c5364&height=230&section=header&text=Data%20Mining%20Toolkit&fontSize=45&fontAlignY=35&fontColor=ffffff&animation=fadeIn&desc=Machine%20Learning%20%7C%20Search%20Algorithms%20%7C%20AI%20Problems&descAlignY=55&descSize=18" />
-</p>
+# Data mining and search algorithms
 
-<div align="center">
+How well can a model rank the positive examples while still missing positives at its default cutoff? My [final project](Practicum/Final-Project/mega-data-mining-suite.py) compares both measurements for the same classifier. Smaller exercises cover nearest neighbors, association rules, optimization and game search.
 
-<img src="https://readme-typing-svg.herokuapp.com?font=JetBrains+Mono&size=22&duration=3000&color=00C9FF&center=true&vCenter=true&width=600&lines=Machine+Learning+Algorithms;Search+%26+Optimization;Classic+AI+Problems;Clean+Python+Implementations" />
+## Reproduce the benchmark
 
-<br><br>
+Use Python 3.12 from the repository root. The following commands create an isolated environment on Linux or macOS.
 
-<img src="https://img.shields.io/badge/Python-Algorithms-blue?style=for-the-badge&logo=python&logoColor=white">
-<img src="https://img.shields.io/badge/Focus-Data%20Mining-purple?style=for-the-badge">
-<img src="https://img.shields.io/badge/Level-University-orange?style=for-the-badge">
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r Practicum/Final-Project/requirements.txt
+python Practicum/Final-Project/mega-data-mining-suite.py --quick
+```
 
-<br><br>
+The seeded generator adds missing values, outliers and 500 duplicate rows. After removing duplicates, 24,000 rows go into five stratified folds. The remaining 6,000 stay out of the quick run. Each fold fits median imputation, scaling, feature selection and logistic regression only on its training rows.
 
-<h3>🧠 A collection of core algorithms from Data Mining and Artificial Intelligence</h3>
+| Mean across the five folds | Reference run |
+| --- | ---: |
+| ROC AUC | 0.892 |
+| F1 at the default cutoff | 0.559 |
 
-<p>
-This repository contains implementations of fundamental machine learning models,  
-search techniques, and optimization algorithms — built for learning, experimentation, and clarity. It contains practicum tasks and a final project as well.
-</p>
+ROC AUC measures ranking across thresholds. F1 combines precision and recall at a single cutoff. These measurements describe the synthetic dataset. [Explore the results on my portfolio](https://nikolatopalov.com/work/data-mining/#case-evidence).
 
-</div>
+Omit `--quick` for the full experiment. It compares 11 classifiers, runs hyperparameter searches, fits ensembles and performs clustering. It can take substantial CPU time and memory. Reports, charts and model files go to `mega_data_mining_outputs/`. The saved primary model is selected by training cross-validation before comparing held-out scores.
 
----
+## Try an exercise without installing packages
 
-## 📂 Project Structure
+```sh
+printf '5\n' | python3 kNN_iris/kNN_iris.py
+printf 'bread,milk\nbread\nmilk\n' | python3 Practicum/apriori-algorithm.py -d , -f tsv
+printf '8\n-1\n1 2 3 4 5 6 7 0 8\n' | python3 npuzzle.py
+python3 -m unittest discover -s tests -v
+```
 
-| File | Description |
-|------|------------|
-| 🧮 `kNN_iris/` | k-Nearest Neighbors applied to the Iris dataset |
-| 🐸 `frog-leap.py` | Frog Leap puzzle solver (state-space search) |
-| 🎒 `kp.py` | Knapsack problem implementation |
-| ♛ `n-queens.py` | N-Queens solver using the **min-conflicts algorithm** |
-| 🗳️ `naive-bayes-voting.py` | Naive Bayes classifier for voting records |
-| 🧩 `npuzzle.py` | N-Puzzle solver using **IDA\*** |
-| ❌⭕ `tictactoe.py` | Tic-Tac-Toe AI implementation |
-| 📚 Practicum | Tasks |
+The included Iris data gives 95.83% mean accuracy on ten training folds at k = 5. The last puzzle tile moves left once to solve the board. The test runner skips optional numerical checks when their packages are absent.
 
----
+| Exercise | Input |
+| --- | --- |
+| [Knapsack](kp.py) | Capacity, item count, then weight and value for each item. The last line is the optimum. |
+| [N-Queens](n-queens.py) | Board size. The solution gives the zero-based row of each column's queen. |
+| [Frog Leap](frog-leap.py) | Number of frogs on each side of the gap. |
+| [Sliding tiles](npuzzle.py) | Tile count, target blank index (−1 for last), then board entries. Zero marks the blank. |
+| [Tic-tac-toe](tictactoe.py) | JUDGE or GAME followed by turn information and an ASCII board. |
+| [Voting records](naive-bayes-voting.py) | Enter 0 for abstentions or 1 for training-fold mode imputation. This fetches data from UCI. |
 
-## 🚀 Algorithms Included
+## Other practicum dependencies
 
-### 🤖 Machine Learning
-- k-Nearest Neighbors (kNN)
-- Naive Bayes Classifier
+For the MovieLens exercise, install NumPy and PyTorch. Extract [MovieLens 100K](https://grouplens.org/datasets/movielens/100k/) so the given directory contains `u1.base` and `u1.test`.
 
-### 🔍 Search & Optimization
-- IDA* (Iterative Deepening A*)
-- Min-Conflicts Algorithm
-- State-Space Search
+```sh
+python Practicum/movie_rbm.py ml-100k --epochs 1
+```
 
-### 🧠 Classic Problems
-- N-Queens Problem
-- Knapsack Problem
-- N-Puzzle
-- Tic-Tac-Toe AI
-- Frog Leap Puzzle
+The three original RBM entry points share this implementation. Ratings of 3 or higher count as positive. Unrated entries are excluded from the error calculation.
 
-<p align="center">
-  <b>👤 Author:</b> Nikola Topalov
-</p>
+The self-organizing maps require NumPy. Run their original tests with `python -m pytest Practicum/Kohonen-map.py Practicum/SOM-clustering.py` after installing pytest.
+
+The remaining dataset-based examples expect local inputs in the working directory. The NLP exercise uses NLTK and `Restaurant_Reviews.tsv`, churn prediction uses TensorFlow and `Churn_Modelling.csv`, and the ad baseline uses `Ads_CTR_Optimisation.csv`. These datasets are separate from the benchmark.

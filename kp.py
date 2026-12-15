@@ -34,7 +34,7 @@ def main():
         return
 
     dp = [0] * (capacity + 1)
-    snapshots = []
+    snapshots = [] if n else [0]
     snap_points = set([0] + [n * i // 9 for i in range(1, 9)] + [n - 1])
 
     for i in range(n):

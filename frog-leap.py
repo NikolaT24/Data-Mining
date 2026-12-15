@@ -83,16 +83,13 @@ def main():
         return
     n = int(data[0])
 
-    if os.getenv("FMI_TIME_ONLY") == "1":
-        print("# TIMES_MS: alg=0")
-        return
-
-    t0 = time.time()
+    t0 = time.perf_counter()
     path, goal = dfs_forced_path(n)
-    t_ms = int((time.time() - t0) * 1000)
+    t_ms = int((time.perf_counter() - t0) * 1000)
 
     print(f"# TIMES_MS: alg={t_ms}")
-    print("\n".join(path))
+    if os.getenv("FMI_TIME_ONLY") != "1":
+        print("\n".join(path))
 
 if __name__ == "__main__":
     main()

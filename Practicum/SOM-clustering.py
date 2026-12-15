@@ -12,10 +12,7 @@ class MiniSom(object):
     def __init__(self, x, y, input_len, sigma=1.0, learning_rate=0.5, decay_function=None, random_seed=None):
         if sigma >= x / 2.0 or sigma >= y / 2.0:
             warn('Warning: sigma is too high for the dimension of the map.')
-        if random_seed:
-            self.random_generator = random.RandomState(random_seed)
-        else:
-            self.random_generator = random.RandomState(random_seed)
+        self.random_generator = random.RandomState(random_seed)
         if decay_function:
             self._decay_function = decay_function
         else:
@@ -49,7 +46,7 @@ class MiniSom(object):
         return outer(ax, ay)
 
     def diff_gaussian(self, c, sigma):
-        xx, yy = meshgrid(self.neigx, self.neigy)
+        xx, yy = meshgrid(self.neigx, self.neigy, indexing="ij")
         p = power(xx - c[0], 2) + power(yy - c[1], 2)
         d = 2 * pi * sigma * sigma
         return exp(-p / d) * (1 - 2 / d * p)
@@ -65,7 +62,9 @@ class MiniSom(object):
         it = nditer(g, flags=['multi_index'])
         while not it.finished:
             self.weights[it.multi_index] += g[it.multi_index] * (x - self.weights[it.multi_index])
-            self.weights[it.multi_index] = self.weights[it.multi_index] / fast_norm(self.weights[it.multi_index])
+            norm = fast_norm(self.weights[it.multi_index])
+            if norm:
+                self.weights[it.multi_index] /= norm
             it.iternext()
 
     def quantization(self, data):
@@ -78,7 +77,9 @@ class MiniSom(object):
         it = nditer(self.activation_map, flags=['multi_index'])
         while not it.finished:
             self.weights[it.multi_index] = data[self.random_generator.randint(len(data))]
-            self.weights[it.multi_index] = self.weights[it.multi_index] / fast_norm(self.weights[it.multi_index])
+            norm = fast_norm(self.weights[it.multi_index])
+            if norm:
+                self.weights[it.multi_index] /= norm
             it.iternext()
 
     def train_random(self, data, num_iteration):
@@ -88,12 +89,12 @@ class MiniSom(object):
             self.update(data[rand_i], self.winner(data[rand_i]), iteration)
 
     def train_batch(self, data, num_iteration):
-        self._init_T(len(data) * num_iteration)
-        iteration = 0
-        while iteration < num_iteration:
-            idx = iteration % (len(data) - 1)
-            self.update(data[idx], self.winner(data[idx]), iteration)
-            iteration += 1
+        if len(data) == 0:
+            raise ValueError("training requires at least one sample")
+        self._init_T(num_iteration)
+        for iteration in range(num_iteration):
+            sample = data[iteration % len(data)]
+            self.update(sample, self.winner(sample), iteration)
 
     def _init_T(self, num_iteration):
         self.T = num_iteration / 2
@@ -107,8 +108,8 @@ class MiniSom(object):
                     if ii >= 0 and ii < self.weights.shape[0] and jj >= 0 and jj < self.weights.shape[1]:
                         um[it.multi_index] += fast_norm(self.weights[ii, jj, :] - self.weights[it.multi_index])
             it.iternext()
-        um = um / um.max()
-        return um
+        peak = um.max()
+        return um / peak if peak else um
 
     def activation_response(self, data):
         a = zeros((self.weights.shape[0], self.weights.shape[1]))
@@ -167,8 +168,8 @@ class TestMinisom:
         assert self.som.activate(5.0).argmin() == 13.0
 
     def test_quantization_error(self):
-        self.som.quantization_error([5, 2]) == 0.0
-        self.som.quantization_error([4, 1]) == 0.5
+        assert self.som.quantization_error([5, 2]) == 0.0
+        assert self.som.quantization_error([4, 1]) == 1.0
 
     def test_quantization(self):
         q = self.som.quantization(array([4, 2]))
@@ -201,7 +202,7 @@ class TestMinisom:
         assert q1 > som.quantization_error(data)
 
     def test_random_weights_init(self):
-        som = MiniSom(2, 2, 2, random_seed=1)
+        som = MiniSom(2, 2, 2, sigma=0.5, random_seed=1)
         som.random_weights_init(array([[1.0, .0]]))
         for w in som.weights:
             assert_array_equal(w[0], array([1.0, .0]))

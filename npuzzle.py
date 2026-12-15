@@ -1,18 +1,26 @@
 import os
 import sys
+from math import isqrt
+from time import perf_counter
 
 line = list(map(int, input().split()))
-tiles_count = tiles_count = line[0]
+tiles_count = line[0]
 goal_line = list(map(int, input().split()))
 goal_blank_index = goal_line[0]
 
-side = int(round((tiles_count + 1) ** 0.5))
+if tiles_count < 0 or isqrt(tiles_count + 1) ** 2 != tiles_count + 1:
+    sys.exit("Tile count plus the blank must form a square board")
+side = isqrt(tiles_count + 1)
+if not -1 <= goal_blank_index <= tiles_count:
+    sys.exit("Goal blank index is outside the board")
 if goal_blank_index == -1:
     goal_blank_index = tiles_count
 start_vals = []
 while len(start_vals) < tiles_count + 1:
     start_vals += list(map(int, input().split()))
-start_state = start_vals[:tiles_count + 1]
+if sorted(start_vals) != list(range(tiles_count + 1)):
+    sys.exit("Each tile and the blank must appear exactly once")
+start_state = start_vals
 
 goal_index_of_value = [0] * (tiles_count + 1)  
 for val in range(1, tiles_count + 1):
@@ -52,15 +60,6 @@ def is_solvable(flat):
     start_blank_row_from_bottom = side - (flat.index(0) // side)
     goal_blank_row_from_bottom = side - (goal_blank_index // side)
     return (inv_p + start_blank_row_from_bottom) % 2 == (goal_blank_row_from_bottom % 2)
-
-time_only = os.getenv("FMI_TIME_ONLY") == "1"
-if time_only:
-    print("# TIMES_MS: alg=0")
-    sys.exit(0)
-
-if not is_solvable(start_state):
-    print(-1)
-    sys.exit(0)
 
 neighbors_by_index = [[] for _ in range(tiles_count + 1)]
 for z in range(tiles_count + 1):
@@ -126,12 +125,14 @@ def ida_star(start_list):
             return None
         bound = outcome
 
-solution = ida_star(start_state)
+start = perf_counter()
+solution = ida_star(start_state) if is_solvable(start_state) else None
 
-if solution is None:
+if os.getenv("FMI_TIME_ONLY") == "1":
+    print(f"# TIMES_MS: alg={int((perf_counter() - start) * 1000)}")
+elif solution is None:
     print(-1)
 else:
     print(len(solution))
-    opposite_move = {'left':'right','right':'left','up':'down','down':'up'}
     for mv in solution:
         print(opposite_move[mv])

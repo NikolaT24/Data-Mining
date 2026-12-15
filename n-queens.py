@@ -1,18 +1,14 @@
 import os
 import sys
 import random
+from time import perf_counter
 
 N = int(input().strip())
 if N == 0:
     sys.exit(0)
 
-if os.getenv("FMI_TIME_ONLY") == "1":
-    print("# TIMES_MS: alg=0")
-    sys.exit(0)
-
-if N in (2, 3):
-    print(-1)
-    sys.exit(0)
+if N < 0:
+    sys.exit("Board size must be nonnegative")
 
 random.seed(0)
 
@@ -86,9 +82,12 @@ def solve_min_conflicts():
             move_queen(c, random.choice(candidates))
     return False
 
-ok = solve_min_conflicts()
+start = perf_counter()
+ok = N not in (2, 3) and solve_min_conflicts()
 
-if not ok:
+if os.getenv("FMI_TIME_ONLY") == "1":
+    print(f"# TIMES_MS: alg={int((perf_counter() - start) * 1000)}")
+elif not ok:
     print(-1)
 else:
     print('[' + ', '.join(str(r) for r in queen_row) + ']')

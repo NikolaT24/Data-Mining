@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+mega_data_mining_outputs/
+ml-100k/
+# Optional inputs and reports from the standalone practicum scripts
+Ads_CTR_Optimisation.csv
+Restaurant_Reviews.tsv
+Churn_Modelling.csv
+model_comparison.csv
+final_model_ranking.csv
+threshold_analysis.csv
+feature_importance.csv
+risk_predictions.csv
+cluster_summary.csv
+best_gradient_boosting_model.pkl
+preprocessor.pkl
