@@ -1,0 +1,20 @@
+name: Test the exercises and reproduce the baseline
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: Practicum/Final-Project/requirements.txt
+      - run: python -m pip install -r Practicum/Final-Project/requirements.txt pytest
+      - run: python -m compileall -q .
+      - run: python -m pytest -q Practicum/Kohonen-map.py Practicum/SOM-clustering.py tests
+      - run: python Practicum/Final-Project/mega-data-mining-suite.py --quick
