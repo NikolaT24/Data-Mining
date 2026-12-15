@@ -64,7 +64,7 @@ Omit `--quick` to compare 11 classifiers, tune random forests and gradient boost
 | `cross_validation_model_comparison.csv` | Mean training-fold metrics for the candidate classifiers, ranked by ROC AUC |
 | `best_final_model.pkl` | Classifier selected by training cross-validation and refit on all training rows |
 | `final_model_results.csv` | Held-out comparison of the selected classifier, tuned models and ensembles |
-| `clustering_comparison.csv` and `cluster_assignments.csv` | Candidate clustering scores and labels for the highest silhouette score. If DBSCAN wins, the final fit reuses its selected radius. |
+| `clustering_comparison.csv` and `cluster_assignments.csv` | Candidate clustering scores and labels for the highest silhouette score. DBSCAN noise points contribute zero to the mean silhouette and are counted separately. If DBSCAN wins, the final fit reuses its selected radius. |
 
 ## Standalone exercises
 
@@ -100,8 +100,8 @@ python -m pytest -q Practicum/Kohonen-map.py Practicum/SOM-clustering.py tests
 <summary>External datasets and additional packages</summary>
 
 - [Movie recommendations](Practicum/movie_rbm.py) require NumPy and PyTorch. Extract [MovieLens 100K](https://grouplens.org/datasets/movielens/100k/) into `ml-100k/` with `u1.base` and `u1.test` directly inside. Run `python Practicum/movie_rbm.py ml-100k --epochs 1`. Ratings of 3 or higher count as positive. Unrated entries are excluded from the error calculation.
-- [Review classification](Practicum/NLP.py) uses NLTK and `Restaurant_Reviews.tsv`.
-- [Churn prediction](Practicum/customer-churn-ANN.py) uses TensorFlow and `Churn_Modelling.csv`.
+- [Review classification](Practicum/NLP.py) uses NLTK and `Restaurant_Reviews.tsv`. Run `python -m nltk.downloader stopwords` once before training. The vocabulary is fitted on training reviews only.
+- [Churn prediction](Practicum/customer-churn-ANN.py) uses TensorFlow and `Churn_Modelling.csv`. Training, test and individual predictions use the same fitted encoder.
 - [Ad selection](Practicum/random-selection-baseline.py) reads `Ads_CTR_Optimisation.csv`.
 
 Place the last three files in the working directory. These datasets are separate from the synthetic experiment.

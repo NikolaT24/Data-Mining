@@ -497,6 +497,24 @@ def run_dimensionality_reduction(X):
     return explained, reduced_df
 
 
+def dbscan_scores(features, labels, eps):
+    """Count no cluster for noise and give each unassigned point zero silhouette."""
+    assigned = labels != -1
+    x, y = features[assigned], labels[assigned]
+    clusters = len(np.unique(y))
+    if not 2 <= clusters < len(y):
+        return None
+    return {
+        "algorithm": "DBSCAN",
+        "eps": eps,
+        "clusters": clusters,
+        "noise_points": int((~assigned).sum()),
+        "silhouette": silhouette_score(x, y) * assigned.mean(),
+        "davies_bouldin": davies_bouldin_score(x, y),
+        "calinski_harabasz": calinski_harabasz_score(x, y),
+    }
+
+
 def run_clustering(X):
     processor = build_preprocessor("standard")
     X_processed = processor.fit_transform(X)
@@ -513,6 +531,7 @@ def run_clustering(X):
         rows.append({
             "algorithm": "KMeans",
             "clusters": k,
+            "noise_points": 0,
             "silhouette": silhouette_score(X_processed, labels),
             "davies_bouldin": davies_bouldin_score(X_processed, labels),
             "calinski_harabasz": calinski_harabasz_score(X_processed, labels)
@@ -525,6 +544,7 @@ def run_clustering(X):
         rows.append({
             "algorithm": "Agglomerative",
             "clusters": k,
+            "noise_points": 0,
             "silhouette": silhouette_score(X_processed, labels),
             "davies_bouldin": davies_bouldin_score(X_processed, labels),
             "calinski_harabasz": calinski_harabasz_score(X_processed, labels)
@@ -533,22 +553,14 @@ def run_clustering(X):
     for eps in [1.5, 2.0, 2.5, 3.0, 3.5]:
         model = DBSCAN(eps=eps, min_samples=10)
         labels = model.fit_predict(X_processed)
-        unique_labels = set(labels)
-
-        if len(unique_labels) > 1 and len(unique_labels) < len(X):
-            rows.append({
-                "algorithm": "DBSCAN",
-                "eps": eps,
-                "clusters": len(unique_labels),
-                "silhouette": silhouette_score(X_processed, labels),
-                "davies_bouldin": davies_bouldin_score(X_processed, labels),
-                "calinski_harabasz": calinski_harabasz_score(X_processed, labels)
-            })
+        row = dbscan_scores(X_processed, labels, eps)
+        if row is not None:
+            rows.append(row)
 
     clustering_df = pd.DataFrame(rows)
     save_dataframe("clustering_comparison.csv", clustering_df)
 
-    best = clustering_df.sort_values(by="silhouette", ascending=False).iloc[0]
+    best = clustering_df.loc[clustering_df["silhouette"].idxmax()]
 
     if best["algorithm"] == "KMeans":
         best_cluster_model = KMeans(n_clusters=int(best["clusters"]), random_state=RANDOM_STATE, n_init=10)

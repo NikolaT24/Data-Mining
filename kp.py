@@ -9,17 +9,15 @@ def main():
     if not data:
         return
 
-    capacity = int(data[0])
-    n = int(data[1])
-
-    weights = []
-    values = []
-
-    idx = 2
-    for _ in range(n):
-        weights.append(int(data[idx]))
-        values.append(int(data[idx+1]))
-        idx += 2
+    try:
+        capacity, n, *items = map(int, data)
+    except ValueError:
+        sys.exit("Expected integer capacity, item count and weight/value pairs")
+    if capacity < 0 or n < 0 or len(items) != 2 * n:
+        sys.exit("Expected nonnegative capacity and a weight/value pair for every item")
+    weights, values = items[::2], items[1::2]
+    if any(weight < 0 for weight in weights):
+        sys.exit("Item weights must be nonnegative")
 
     if os.getenv("FMI_TIME_ONLY") == "1":
         dp = [0] * (capacity + 1)

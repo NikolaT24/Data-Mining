@@ -42,3 +42,48 @@ class Practicum(unittest.TestCase):
         self.assertTrue(0 <= loss <= 1)
         self.assertEqual(tuple(rbm.W.shape), (5, 3))
         self.assertTrue(torch.isfinite(rbm.W).all())
+
+
+@unittest.skipUnless(find_spec("sklearn") and find_spec("pandas") and find_spec("matplotlib"),
+                     "install the benchmark requirements for the preprocessing tests")
+class Preprocessing(unittest.TestCase):
+    def test_churn_single_prediction_and_unseen_country(self):
+        import numpy as np
+
+        processor = runpy.run_path(str(PRACTICUM / "customer-churn-ANN.py"))["make_preprocessor"]()
+        train = np.array([
+            [600, "France", "Male", 40, 3, 60000, 2, 1, 1, 50000],
+            [400, "Germany", "Female", 41, 1, 200, 1, 0, 0, 10000],
+            [500, "Spain", "Male", 20, 4, 50, 2, 1, 0, 20000],
+        ], dtype=object)
+        features = processor.fit_transform(train)
+        self.assertEqual(features.shape, (3, 13))
+        np.testing.assert_allclose(processor.transform([train[0].tolist()]), features[:1])
+        unseen = train[:1].copy()
+        unseen[0, 1] = "Italy"
+        self.assertEqual(processor.transform(unseen).shape, (1, 13))
+
+    def test_review_vocabulary_excludes_held_out_words(self):
+        vectorize = runpy.run_path(str(PRACTICUM / "NLP.py"))["vectorize"]
+        train, test = vectorize(["good", "bad"], ["unseen unseen", "good"])
+        self.assertEqual(train.shape, (2, 2))
+        self.assertEqual(test.sum(axis=1).tolist(), [0, 1])
+
+    def test_ad_selection_uses_actual_dataset_shape(self):
+        import numpy as np
+
+        select = runpy.run_path(str(PRACTICUM / "random-selection-baseline.py"))["select_ads"]
+        self.assertEqual(select(np.array([[1], [1], [0]])), ([0, 0, 0], 2))
+
+    def test_dbscan_noise_is_not_a_cluster(self):
+        import numpy as np
+
+        suite = runpy.run_path(str(PRACTICUM / "Final-Project/mega-data-mining-suite.py"))
+        score = suite["dbscan_scores"]
+        points = np.array([[0.0], [0.1], [10.0], [10.1], [1000.0]])
+        self.assertIsNone(score(points, np.array([0, 0, 0, 0, -1]), 0.2))
+        row = score(points, np.array([0, 0, 1, 1, -1]), 0.2)
+        self.assertEqual((row["clusters"], row["noise_points"]), (2, 1))
+        clean = score(points[:4], np.array([0, 0, 1, 1]), 0.2)
+        self.assertGreater(clean["silhouette"], 0.98)
+        self.assertAlmostEqual(row["silhouette"], 0.8 * clean["silhouette"])

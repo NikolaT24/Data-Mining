@@ -32,6 +32,19 @@ class Examples(unittest.TestCase):
     def test_empty_knapsack(self):
         self.assertEqual(run_script("kp.py", "5 0\n").split(), ["0"] * 11)
 
+    def test_reject_invalid_items_and_incomplete_boards(self):
+        for name, data in [
+            ("kp.py", "10 1\n-1 8\n"),
+            ("kp.py", "10 2\n1 8\n"),
+            ("npuzzle.py", "3\n-1\n1 2 0\n"),
+        ]:
+            with self.subTest(script=name, data=data):
+                result = subprocess.run([sys.executable, str(ROOT / name)], input=data,
+                                        capture_output=True, text=True, timeout=5)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertTrue(result.stderr.strip())
+                self.assertNotIn("Traceback", result.stderr)
+
     def test_knapsack_does_not_reuse_an_item(self):
         result = run_script("kp.py", "6 2\n3 5\n4 6\n")
         self.assertEqual(result.splitlines()[-1], "6")

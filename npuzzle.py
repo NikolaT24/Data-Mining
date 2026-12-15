@@ -3,10 +3,11 @@ import sys
 from math import isqrt
 from time import perf_counter
 
-line = list(map(int, input().split()))
-tiles_count = line[0]
-goal_line = list(map(int, input().split()))
-goal_blank_index = goal_line[0]
+try:
+    tiles_count = int(input())
+    goal_blank_index = int(input())
+except (EOFError, ValueError):
+    sys.exit("Expected an integer tile count and goal blank index on separate lines")
 
 if tiles_count < 0 or isqrt(tiles_count + 1) ** 2 != tiles_count + 1:
     sys.exit("Tile count plus the blank must form a square board")
@@ -16,8 +17,11 @@ if not -1 <= goal_blank_index <= tiles_count:
 if goal_blank_index == -1:
     goal_blank_index = tiles_count
 start_vals = []
-while len(start_vals) < tiles_count + 1:
-    start_vals += list(map(int, input().split()))
+try:
+    while len(start_vals) < tiles_count + 1:
+        start_vals.extend(map(int, input().split()))
+except (EOFError, ValueError):
+    sys.exit("Expected a complete board of integer tiles")
 if sorted(start_vals) != list(range(tiles_count + 1)):
     sys.exit("Each tile and the blank must appear exactly once")
 start_state = start_vals

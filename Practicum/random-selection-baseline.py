@@ -1,22 +1,26 @@
-import numpy as np
+"""Select one ad uniformly per impression and sum observed rewards."""
+
+import random
+
 import matplotlib.pyplot as plt
 import pandas as pd
 
-dataset = pd.read_csv('Ads_CTR_Optimisation.csv')
 
-import random
-N = 10000
-d = 10
-ads_selected = []
-total_reward = 0
-for n in range(0, N):
-    ad = random.randrange(d)
-    ads_selected.append(ad)
-    reward = dataset.values[n, ad]
-    total_reward = total_reward + reward
+def select_ads(rewards, seed=42):
+    rows, columns = rewards.shape
+    if not rows or not columns:
+        raise ValueError("Expected at least one impression and ad.")
+    rng = random.Random(seed)
+    selected = [rng.randrange(columns) for _ in range(rows)]
+    return selected, rewards[range(rows), selected].sum()
 
-plt.hist(ads_selected)
-plt.title('Histogram of ads selections')
-plt.xlabel('Ads')
-plt.ylabel('Number of times each ad was selected')
-plt.show()
+
+if __name__ == "__main__":
+    rewards = pd.read_csv('Ads_CTR_Optimisation.csv').to_numpy()
+    ads, reward = select_ads(rewards)
+    print("Total reward:", reward)
+    plt.hist(ads, bins=[i - 0.5 for i in range(rewards.shape[1] + 1)])
+    plt.title('Histogram of ad selections')
+    plt.xlabel('Ad index')
+    plt.ylabel('Number of selections')
+    plt.show()

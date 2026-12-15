@@ -83,12 +83,18 @@ plt.yticks(range(len(correlation_matrix.columns)), correlation_matrix.columns)
 plt.tight_layout()
 plt.show()
 
-X_train, X_test, y_train, y_test = train_test_split(
+X_dev, X_test, y_dev, y_test = train_test_split(
     X,
     y,
     test_size=0.2,
     random_state=42,
     stratify=y,
+)
+
+# Reserve a separate calibration set for choosing the decision threshold.
+# Keep 64% for model fitting, 16% for calibration and 20% for the final test.
+X_train, X_cal, y_train, y_cal = train_test_split(
+    X_dev, y_dev, test_size=0.2, random_state=42, stratify=y_dev
 )
 
 preprocessor = Pipeline(
@@ -150,7 +156,7 @@ models = {
         [
             ("preprocessor", preprocessor),
             ("selector", SelectKBest(score_func=f_classif, k=15)),
-            ("model", SVC(kernel="rbf", probability=True, class_weight="balanced")),
+            ("model", SVC(kernel="rbf", probability=True, class_weight="balanced", random_state=42)),
         ]
     ),
     "Decision Tree": Pipeline(
@@ -319,6 +325,33 @@ print("\nBest Gradient Boosting Parameters")
 print(gb_search.best_params_)
 
 best_gb = gb_search.best_estimator_
+cal_probabilities = best_gb.predict_proba(X_cal)[:, 1]
+threshold_results = []
+
+for threshold in np.arange(10, 91, 5) / 100:
+    threshold_predictions = (cal_probabilities >= threshold).astype(int)
+
+    threshold_results.append(
+        {
+            "Threshold": threshold,
+            "Accuracy": accuracy_score(y_cal, threshold_predictions),
+            "Precision": precision_score(
+                y_cal,
+                threshold_predictions,
+                zero_division=0,
+            ),
+            "Recall": recall_score(y_cal, threshold_predictions),
+            "F1": f1_score(y_cal, threshold_predictions),
+        }
+    )
+
+threshold_df = pd.DataFrame(threshold_results)
+
+print("\nCalibration Threshold Analysis")
+print(threshold_df)
+
+best_threshold = threshold_df.loc[threshold_df["F1"].idxmax(), "Threshold"]
+
 gb_predictions = best_gb.predict(X_test)
 gb_probabilities = best_gb.predict_proba(X_test)[:, 1]
 
@@ -379,32 +412,6 @@ plt.title("Precision Recall Curve")
 plt.xlabel("Recall")
 plt.ylabel("Precision")
 plt.show()
-
-threshold_results = []
-
-for threshold in np.arange(0.1, 0.91, 0.05):
-    threshold_predictions = (gb_probabilities >= threshold).astype(int)
-
-    threshold_results.append(
-        {
-            "Threshold": threshold,
-            "Accuracy": accuracy_score(y_test, threshold_predictions),
-            "Precision": precision_score(
-                y_test,
-                threshold_predictions,
-                zero_division=0,
-            ),
-            "Recall": recall_score(y_test, threshold_predictions),
-            "F1": f1_score(y_test, threshold_predictions),
-        }
-    )
-
-threshold_df = pd.DataFrame(threshold_results)
-
-print("\nThreshold Analysis")
-print(threshold_df)
-
-best_threshold = threshold_df.sort_values(by="F1", ascending=False).iloc[0]["Threshold"]
 
 final_predictions = (gb_probabilities >= best_threshold).astype(int)
 
