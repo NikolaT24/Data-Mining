@@ -3,7 +3,10 @@ import sys
 import random
 from time import perf_counter
 
-N = int(input().strip())
+try:
+    N = int(input().strip())
+except (EOFError, ValueError):
+    sys.exit("Expected an integer board size")
 if N == 0:
     sys.exit(0)
 

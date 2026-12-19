@@ -88,9 +88,8 @@ def euclidean(a, b):
     return math.sqrt(s)
 
 def knn_predict(train_set: List[Sample], x_new, k: int):
-    if k <= 0:
-        raise ValueError("k must be >= 1")
-    k = min(k, len(train_set))
+    if not 1 <= k <= len(train_set):
+        raise ValueError("k must be between 1 and the number of training samples")
     dists = [(euclidean(x, x_new), y) for x, y in train_set]
     dists.sort(key=lambda t: t[0])
     votes: Dict[str, int] = {}
@@ -143,12 +142,19 @@ def main():
     test = apply_minmax(test_raw, mins, maxs)
 
     k_values = list(range(1, 22, 2))
-    if sys.stdin.isatty():
-        pass
-    else:
-        txt = sys.stdin.read().strip().split()
-        if txt:
-            k_values = [int(txt[0])]
+    if not sys.stdin.isatty():
+        text = sys.stdin.read().strip()
+        if text:
+            try:
+                k = int(text)
+            except ValueError:
+                sys.exit("Expected a single integer for k")
+            # Use the same neighbor count in training, validation and testing.
+            folds = stratified_k_folds(train_raw, 10, seed=42)
+            limit = len(train_raw) - max(map(len, folds))
+            if not 1 <= k <= limit:
+                sys.exit(f"k must be between 1 and {limit} for ten-fold validation")
+            k_values = [k]
 
     for k in k_values:
         train_preds = [knn_predict(train, x, k) for x, _ in train]

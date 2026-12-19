@@ -75,14 +75,31 @@ def best_move(board, turn):
                     mv = (i, j)
     return mv
 
-def mode_judge():
-    turn = input().strip().split()[1]
+def read_player():
+    fields = input().split()
+    if len(fields) != 2 or fields[1] not in ("X", "O"):
+        sys.exit("Expected a player label followed by X or O")
+    return fields[1]
+
+
+def read_board():
     board = []
-    for _ in range(7):
+    for line_number in range(7):
         line = input().strip()
-        if '|' in line:
-            row = [c for c in line if c in ['X', 'O', '_']]
-            board.append(row)
+        if line_number % 2 == 0:
+            if not line or set(line) - set("+- "):
+                sys.exit("Expected a board separator")
+            continue
+        row = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(row) != 3 or any(cell not in ("X", "O", "_") for cell in row):
+            sys.exit("Expected three cells marked X, O or _ in every row")
+        board.append(row)
+    return board
+
+
+def mode_judge():
+    turn = read_player()
+    board = read_board()
     if check_winner(board) or is_full(board):
         print(-1)
         return
@@ -93,14 +110,9 @@ def mode_judge():
         print(mv[0] + 1, mv[1] + 1)
 
 def mode_game():
-    first = input().strip().split()[1]
-    human = input().strip().split()[1]
-    board = []
-    for _ in range(7):
-        line = input().strip()
-        if '|' in line:
-            row = [c for c in line if c in ['X', 'O', '_']]
-            board.append(row)
+    first = read_player()
+    human = read_player()
+    board = read_board()
     turn = first
     print_board(board)
     while True:
@@ -137,7 +149,10 @@ def main():
     elif mode == "GAME":
         mode_game()
     else:
-        sys.exit(0)
+        sys.exit("Expected JUDGE or GAME")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except EOFError:
+        sys.exit("Expected player information and a complete board")
