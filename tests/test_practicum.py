@@ -87,3 +87,32 @@ class Preprocessing(unittest.TestCase):
         clean = score(points[:4], np.array([0, 0, 1, 1]), 0.2)
         self.assertGreater(clean["silhouette"], 0.98)
         self.assertAlmostEqual(row["silhouette"], 0.8 * clean["silhouette"])
+
+    def test_segment_exports_use_distinct_rows_and_features(self):
+        import json
+        import pandas as pd
+        from unittest.mock import patch
+
+        suite = runpy.run_path(str(PRACTICUM / "Final-Project/mega-data-mining-suite.py"))
+        export = suite["export_diagnostics"]
+        values = list(range(10)) + [0]
+        df = pd.DataFrame({"target": [v % 2 for v in values], "x": values,
+                           "y": [-v for v in values], "z": [v + 1 for v in values]})
+        original = df.copy()
+        with TemporaryDirectory() as folder, patch.dict(export.__globals__, OUTPUT_DIR=Path(folder)):
+            root = Path(folder)
+            export(df)
+            audit = json.loads((root / "audit_block_all.json").read_text())
+            self.assertEqual((audit["rows"], audit["duplicate_total"]), (11, 1))
+            for block, expected in enumerate(([0, 1, 2], [3, 4], [5, 6], [7, 8], [9, 0]), start=1):
+                audit = json.loads((root / f"audit_block_{block}.json").read_text())
+                self.assertEqual(audit["rows"], len(expected))
+                report = pd.read_csv(root / f"segment_report_{block}.csv", index_col="column")
+                self.assertAlmostEqual(report.loc["x", "mean"], sum(expected) / len(expected))
+            sample = pd.read_csv(root / "enriched_dataset_sample.csv")
+            self.assertEqual(len(sample.columns), len(df.columns) + 9)
+            for i, col in enumerate(("x", "y", "z"), start=1):
+                self.assertTrue(sample[f"{col}_abs_{i}"].equals(df[col].abs()))
+                self.assertTrue(sample[f"{col}_squared_{i}"].equals(df[col] ** 2))
+                self.assertTrue(sample[f"{col}_rank_{i}"].equals(df[col].rank()))
+        pd.testing.assert_frame_equal(df, original)

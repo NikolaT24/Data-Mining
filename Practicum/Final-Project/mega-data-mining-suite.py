@@ -673,18 +673,6 @@ def segment_report(df, block_id):
     return report
 
 
-def transformation_block(df, block_id):
-    transformed = df.copy()
-    numeric_columns = transformed.select_dtypes(include=[np.number]).columns.tolist()
-    for column in numeric_columns:
-        if column != "target":
-            transformed[f"{column}_abs_{block_id}"] = transformed[column].abs()
-            transformed[f"{column}_squared_{block_id}"] = transformed[column] ** 2
-            transformed[f"{column}_rank_{block_id}"] = transformed[column].rank(method="average")
-            break
-    return transformed
-
-
 def audit_block(df, block_id):
     audit = {
         "block": block_id,
@@ -695,6 +683,25 @@ def audit_block(df, block_id):
     }
     save_json(f"audit_block_{block_id}.json", audit)
     return audit
+
+
+def export_diagnostics(df):
+    # Keep the global audit because duplicate pairs can span two segments.
+    audit_block(df, "all")
+    for block_id, positions in enumerate(np.array_split(np.arange(len(df)), 5), start=1):
+        if positions.size:
+            segment = df.iloc[positions]
+            audit_block(segment, block_id)
+            segment_report(segment, block_id)
+
+    features = df.drop(columns="target", errors="ignore").select_dtypes(include=[np.number])
+    enriched = df.copy()
+    for block_id, column in enumerate(features.columns[:3], start=1):
+        series = features[column]
+        enriched[f"{column}_abs_{block_id}"] = series.abs()
+        enriched[f"{column}_squared_{block_id}"] = series ** 2
+        enriched[f"{column}_rank_{block_id}"] = series.rank(method="average")
+    save_dataframe("enriched_dataset_sample.csv", enriched.head(1000))
 
 
 def create_final_report(metadata):
@@ -737,15 +744,7 @@ def main():
 
     explore_dataset(df)
 
-    for block_id in range(1, 6):
-        audit_block(df, block_id)
-        segment_report(df, block_id)
-
-    df_enriched = df.copy()
-    for block_id in range(1, 4):
-        df_enriched = transformation_block(df_enriched, block_id)
-
-    save_dataframe("enriched_dataset_sample.csv", df_enriched.head(1000))
+    export_diagnostics(df)
 
     X, y, X_train, X_test, y_train, y_test = prepare_data(df)
 
